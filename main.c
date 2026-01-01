@@ -148,6 +148,25 @@ uchar read_byte(cache_t cache, uchar *start, long int off)
 
 void write_byte(cache_t cache, uchar *start, long int off, uchar new_val)
 {
+    // Update in mem
+    start[off] = new_val;
+
+    // Update in cache
+    int blockOffset = calc_block_offset(cache, off);
+    int setIndex = calc_set_index(cache, off);
+    long int tag = calc_tag(cache, off);
+
+    // Update cache if data is there
+    cache_line_t *set = cache.cache[setIndex];
+    for (int i = 0; i < cache.E; i++)
+    {
+        if (set[i].valid && set[i].tag == tag)
+        {
+            set[i].block[blockOffset] = new_val;
+            set[i].frequency++;
+            return;
+        }
+    }
 }
 
 void print_cache(cache_t cache)
