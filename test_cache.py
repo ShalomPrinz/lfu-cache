@@ -360,7 +360,69 @@ class CacheTester:
             input_data,
             check_pattern=check_tie_break
         )
+
+    def test_submit_1(self):
+        """Submit test case 1: s=1, t=2, b=1, E=2"""
+        input_data = """16
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+1 2 1 2
+0 3 8 14 9 14 15 5 -1
+"""
+        expected = """Size of data: Input data >> s t b E: 
+Set 0
+1 1 0x01 04 05 
+1 2 0x02 08 09 
+Set 1
+1 1 0x00 02 03 
+1 3 0x03 0e 0f 
+"""
+        
+        self.run_test(
+            "Submit Test 1: s=1, t=2, b=1, E=2",
+            input_data,
+            expected_output=expected
+        )
     
+    def test_submit_2(self):
+        """Submit test case 2: s=0, t=2, b=2, E=2"""
+        input_data = """16
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+0 2 2 2
+0 3 8 14 9 14 15 5 -1
+"""
+        expected = """Size of data: Input data >> s t b E: 
+Set 0
+1 1 0x01 04 05 06 07 
+1 2 0x03 0c 0d 0e 0f 
+""" 
+        
+        self.run_test(
+            "Submit Test 2: s=0, t=2, b=2, E=2",
+            input_data,
+            expected_output=expected
+        )
+    
+    def test_submit_3(self):
+        """Submit test case 3: s=1, t=1, b=2, E=1"""
+        input_data = """16
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+1 1 2 1
+3 15 -1
+"""
+        expected = """Size of data: Input data >> s t b E: 
+Set 0
+1 1 0x0 00 01 02 03 
+Set 1
+1 1 0x1 0c 0d 0e 0f 
+"""
+        
+        self.run_test(
+            "Submit Test 3: s=1, t=1, b=2, E=1",
+            input_data,
+            expected_output=expected
+        )
+
+
     def run_all_tests(self):
         """Run all test cases"""
         print("\n" + "="*60)
@@ -384,6 +446,9 @@ class CacheTester:
         self.test_conflict_miss()
         self.test_sequential_access()
         self.test_lfu_tie_breaking()
+        self.test_submit_1()
+        self.test_submit_2()
+        self.test_submit_3()
         
         # Print summary
         print("\n" + "="*60)
