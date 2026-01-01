@@ -40,7 +40,8 @@ class CacheTester:
         print(f"\n{'='*60}")
         print(f"Test: {test_name}")
         print(f"{'='*60}")
-        print(f"Input:\n{input_data}")
+
+        debug_str = f"Input:\n{input_data}"
         
         try:
             result = subprocess.run(
@@ -52,7 +53,7 @@ class CacheTester:
             )
             
             output = result.stdout
-            print(f"\nOutput:\n{output}")
+            debug_str += f"\nOutput:\n{output}"
             
             # Check if test passed
             passed = True
@@ -61,11 +62,13 @@ class CacheTester:
                     passed = False
                     print(f"\n❌ FAILED: Expected output not found")
                     print(f"Expected to find:\n{expected_output}")
+                    print(debug_str)
             
             if check_pattern:
                 if not check_pattern(output):
                     passed = False
                     print(f"\n❌ FAILED: Pattern check failed")
+                    print(debug_str)
             
             if passed:
                 print(f"\n✓ PASSED")
@@ -455,7 +458,8 @@ Set 1
         print("TEST SUMMARY")
         print("="*60)
         print(f"✓ Passed: {self.passed}")
-        print(f"❌ Failed: {self.failed}")
+        if self.failed > 0:
+            print(f"❌ Failed: {self.failed}")
         print(f"Total: {self.passed + self.failed}")
         print("="*60)
         
