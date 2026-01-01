@@ -22,6 +22,40 @@ typedef struct cache_s
     cache_line_t **cache;
 } cache_t;
 
+cache_t initialize_cache(uchar s, uchar t, uchar b, uchar E)
+{
+    // Init cache
+    cache_t cache;
+    cache.s = s;
+    cache.t = t;
+    cache.b = b;
+    cache.E = E;
+    int S = 1 << s;
+    int B = 1 << b;
+    // Cache with S sets
+    cache.cache = (cache_line_t **)malloc(S * sizeof(cache_line_t *));
+
+    // Init sets
+    for (int i = 0; i < S; i++)
+    {
+        // allocate set i
+        cache.cache[i] = (cache_line_t *)malloc(E * sizeof(cache_line_t));
+
+        // lines[1..E] in set i
+        for (int j = 0; j < E; j++)
+        {
+            cache.cache[i][j].valid = 0;
+            cache.cache[i][j].frequency = 0;
+            cache.cache[i][j].tag = 0;
+            cache.cache[i][j].block = (uchar *)malloc(B * sizeof(uchar));
+            // line's block size
+            memset(cache.cache[i][j].block, 0, B);
+        }
+    }
+
+    return cache;
+}
+
 void print_cache(cache_t cache)
 {
     int S = 1 << cache.s;
