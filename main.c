@@ -56,6 +56,33 @@ cache_t initialize_cache(uchar s, uchar t, uchar b, uchar E)
     return cache;
 }
 
+uchar read_byte(cache_t cache, uchar *start, long int off)
+{
+    // Calc block offset
+    int b_mask = (1 << cache.b) - 1;
+    int block_offset = off & b_mask;
+
+    // calc set index
+    int s_mask = (1 << cache.s) - 1;
+    int set_index = (off >> cache.b) & s_mask;
+
+    // tag is all remaining bits after set index and block offset
+    long int tag = off >> (cache.b + cache.s);
+
+    // Search in cache -> set i -> all lines
+    cache_line_t *set = cache.cache[set_index];
+    for (int i = 0; i < cache.E; i++)
+    {
+        // Search in line i
+        if (set[i].valid && set[i].tag == tag)
+        {
+            // Cache hit
+            set[i].frequency++;
+            return set[i].block[block_offset];
+        }
+    }
+}
+
 void print_cache(cache_t cache)
 {
     int S = 1 << cache.s;
