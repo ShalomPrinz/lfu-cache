@@ -135,6 +135,10 @@ uchar read_byte(cache_t cache, uchar *start, long int off)
     return replace_cache_line(cache, set, lineData, lineIndex);
 }
 
+void write_byte(cache_t cache, uchar *start, long int off, uchar new_val)
+{
+}
+
 void print_cache(cache_t cache)
 {
     int S = 1 << cache.s;
