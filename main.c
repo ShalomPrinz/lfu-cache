@@ -79,18 +79,29 @@ uchar replace_cache_line(cache_t cache, cache_line_t *set, line_details_t lineDa
     return set[lineIndex].block[lineData.blockOffset];
 }
 
+int calc_block_offset(cache_t cache, long int off)
+{
+    int blockMask = (1 << cache.b) - 1;
+    return off & blockMask;
+}
+
+int calc_set_index(cache_t cache, long int off)
+{
+    int setMask = (1 << cache.s) - 1;
+    return (off >> cache.b) & setMask;
+}
+
+// tag is all remaining bits after set index and block offset
+long int calc_tag(cache_t cache, long int off)
+{
+    return off >> (cache.b + cache.s);
+}
+
 uchar read_byte(cache_t cache, uchar *start, long int off)
 {
-    // Calc block offset
-    int blockMask = (1 << cache.b) - 1;
-    int blockOffset = off & blockMask;
-
-    // calc set index
-    int setMask = (1 << cache.s) - 1;
-    int setIndex = (off >> cache.b) & setMask;
-
-    // tag is all remaining bits after set index and block offset
-    long int tag = off >> (cache.b + cache.s);
+    int blockOffset = calc_block_offset(cache, off);
+    int setIndex = calc_set_index(cache, off);
+    long int tag = calc_tag(cache, off);
 
     // Search in cache -> set i -> all lines
     cache_line_t *set = cache.cache[setIndex];
