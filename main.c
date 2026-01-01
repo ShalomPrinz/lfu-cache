@@ -22,6 +22,14 @@ typedef struct cache_s
     cache_line_t **cache;
 } cache_t;
 
+typedef struct line_details_s
+{
+    uchar *start;
+    long int off;
+    int blockOffset;
+    long int tag;
+} line_details_t;
+
 cache_t initialize_cache(uchar s, uchar t, uchar b, uchar E)
 {
     // Init cache
@@ -56,21 +64,36 @@ cache_t initialize_cache(uchar s, uchar t, uchar b, uchar E)
     return cache;
 }
 
+uchar replace_cache_line(cache_t cache, cache_line_t *set, line_details_t lineData, int lineIndex)
+{
+    int B = 1 << cache.b;
+    long int blockStart = (lineData.off >> cache.b) << cache.b;
+    for (int i = 0; i < B; i++)
+    {
+        set[lineIndex].block[i] = lineData.start[blockStart + i];
+    }
+
+    set[lineIndex].valid = 1;
+    set[lineIndex].tag = lineData.tag;
+    set[lineIndex].frequency = 1;
+    return set[lineIndex].block[lineData.blockOffset];
+}
+
 uchar read_byte(cache_t cache, uchar *start, long int off)
 {
     // Calc block offset
-    int b_mask = (1 << cache.b) - 1;
-    int block_offset = off & b_mask;
+    int blockMask = (1 << cache.b) - 1;
+    int blockOffset = off & blockMask;
 
     // calc set index
-    int s_mask = (1 << cache.s) - 1;
-    int set_index = (off >> cache.b) & s_mask;
+    int setMask = (1 << cache.s) - 1;
+    int setIndex = (off >> cache.b) & setMask;
 
     // tag is all remaining bits after set index and block offset
     long int tag = off >> (cache.b + cache.s);
 
     // Search in cache -> set i -> all lines
-    cache_line_t *set = cache.cache[set_index];
+    cache_line_t *set = cache.cache[setIndex];
     for (int i = 0; i < cache.E; i++)
     {
         // Search in line i
@@ -78,9 +101,38 @@ uchar read_byte(cache_t cache, uchar *start, long int off)
         {
             // Cache hit
             set[i].frequency++;
-            return set[i].block[block_offset];
+            return set[i].block[blockOffset];
         }
     }
+
+    // Cache miss, use LFU. prepare line data
+    line_details_t lineData;
+    lineData.blockOffset = blockOffset;
+    lineData.off = off;
+    lineData.start = start;
+    lineData.tag = tag;
+
+    // Replace invalid line if exists
+    for (int i = 0; i < cache.E; i++)
+    {
+        if (!set[i].valid)
+        {
+            return replace_cache_line(cache, set, lineData, i);
+        }
+    }
+
+    // LFU - replace least used
+    int lineIndex = 0;
+    uchar minFreq = set[0].frequency;
+    for (int i = 1; i < cache.E; i++)
+    {
+        if (set[i].frequency < minFreq)
+        {
+            minFreq = set[i].frequency;
+            lineIndex = i;
+        }
+    }
+    return replace_cache_line(cache, set, lineData, lineIndex);
 }
 
 void print_cache(cache_t cache)
